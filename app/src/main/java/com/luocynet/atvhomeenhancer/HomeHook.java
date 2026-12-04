@@ -38,7 +38,7 @@ public final class HomeHook implements IXposedHookLoadPackage {
     private static final String ENDPOINT = "https://cn.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN";
     private static final int SHADE = 45; // percentage, change here to adjust darkness
     private static final long CHECK = 30 * 60 * 1000L;
-    private static final Handler UI = new Handler(Looper.getMainLooper());
+    private static Handler UI; // Initialize only after Activity.onResume.
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private static Bitmap bitmap;
     private static boolean busy;
@@ -53,6 +53,7 @@ public final class HomeHook implements IXposedHookLoadPackage {
                     Activity a = (Activity)p.thisObject;
                     if (!MAIN.equals(a.getClass().getName())) return;
                     try {
+                        if (UI == null) UI = new Handler(Looper.getMainLooper());
                         Session s = (Session)XposedHelpers.getAdditionalInstanceField(a, STATE);
                         if (s == null) {
                             s = new Session(a);
@@ -79,7 +80,10 @@ public final class HomeHook implements IXposedHookLoadPackage {
             if (destroy) XposedHelpers.removeAdditionalInstanceField(a, STATE);
         } catch (Throwable t) { log(t); }
     }
-    private static void log(Throwable t) { XposedBridge.log("ATVHomeEnhancer: " + t); }
+    private static void log(Throwable t) {
+        XposedBridge.log("ATVHomeEnhancer: " + t);
+        XposedBridge.log(t);
+    }
     private static View find(Activity a, String name) {
         int id = a.getResources().getIdentifier(name, "id", PKG);
         return id == 0 ? null : a.findViewById(id);
